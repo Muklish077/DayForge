@@ -1,6 +1,14 @@
-# DayForge — Smart Habit & Productivity Tracker
+# DayForge – Smart Habit & Productivity Tracker
 
-DayForge is a responsive habit and productivity tracker for students and individuals who want to build routines, reflect on their days, and understand their progress.
+🌐 **Live Website:** [Open DayForge](https://dayforge-drab.vercel.app)
+
+💻 **GitHub Repository:** [View Source Code](https://github.com/Muklish077/DayForge)
+
+---
+
+DayForge is a smart habit and productivity tracking platform designed to help users organize their daily activities, build consistent habits, and track their progress.
+
+
 
 ## Architecture
 
