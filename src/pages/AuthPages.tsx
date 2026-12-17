@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Flame, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -91,77 +91,67 @@ export function LoginPage() {
       {error && <div className="alert alert-error">{error}</div>}
       <button className="button button-primary button-full" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
     </form>
+    <p className="auth-switch"><Link to={`/verify-email?email=${encodeURIComponent(email.trim())}`}>Verify your email</Link></p>
     <p className="auth-switch">New to DayForge? <Link to="/register">Create an account</Link></p>
   </AuthShell>;
 }
 
 export function VerifyEmailPage() {
-  const { resendVerification } = useAuth();
+  const { resendVerification, verifyEmail } = useAuth();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState(params.get("email") ?? "");
+  const [otp, setOtp] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function resend(event: FormEvent) {
-    event.preventDefault();
+  async function verify(event: FormEvent) {
+    event.preventDefault(); setError(""); setMessage(""); setBusy(true);
+    try {
+      await verifyEmail(email.trim(), otp.trim());
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not verify email.");
+    } finally { setBusy(false); }
+  }
+
+  async function resend() {
     setError(""); setMessage(""); setBusy(true);
     try {
       await resendVerification(email.trim());
-      setMessage("A new verification email has been requested. Check your inbox and spam folder.");
+      setMessage("Check your inbox and spam folder for a verification code.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend the email.");
-    } finally {
-      setBusy(false);
-    }
+      setError(err instanceof Error ? err.message : "Could not send the code.");
+    } finally { setBusy(false); }
   }
 
-  return <AuthShell title="Check your inbox" subtitle="One more step! Verify your email to activate your DayForge account.">
+  return <AuthShell title="Verify your email" subtitle="Enter the code sent to your email address.">
     <div className="verify-illustration"><div><Mail size={27} /></div></div>
-    <p className="verify-copy">We've sent a verification link to your email address. Open the email and click the link to confirm your account.</p>
-    <form className="form-stack" onSubmit={resend}>
+    <form className="form-stack" onSubmit={verify}>
       <label className="field-label">Email address <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+      <label className="field-label">Verification code <input className="field" value={otp} onChange={(e) => setOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required /></label>
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
-      <button className="button button-primary button-full" disabled={busy}>{busy ? "Sending…" : "Resend verification email"}</button>
+      <button className="button button-primary button-full" disabled={busy}>{busy ? "Please wait…" : "Verify email"}</button>
+      <button type="button" className="button button-light button-full" disabled={busy || !email.trim()} onClick={() => void resend()}>Resend verification code</button>
     </form>
     <p className="auth-switch"><Link to="/login">Back to login</Link></p>
   </AuthShell>;
 }
 
 export function AuthCallbackPage() {
-  const navigate = useNavigate();
-  const [status, setStatus] = useState("Confirming your email…");
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      const { supabase } = await import("../services/supabase");
-      if (!supabase) {
-        if (active) setStatus("Authentication is not configured yet.");
-        return;
-      }
-      const { data, error } = await supabase.auth.getSession();
-      if (!active) return;
-      if (error) setStatus(error.message);
-      else if (data.session?.user.email_confirmed_at || data.session?.user.confirmed_at) {
-        setStatus("Your email has been verified. Taking you to DayForge…");
-        window.setTimeout(() => navigate("/app"), 900);
-      } else {
-        setStatus("Your email link was opened. Please log in to continue.");
-      }
-    }, 400);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [navigate]);
-
-  return <AuthShell title="Email verification" subtitle="We're checking your confirmation link.">
+  return <AuthShell title="Email verification" subtitle="DayForge now uses a verification code.">
     <div className="verify-illustration"><div><CheckCircle2 size={28} /></div></div>
-    <p className="verify-copy">{status}</p>
-    <Link className="button button-primary button-full" to="/login">Go to login</Link>
+    <p className="verify-copy">If you have not verified your Neon account, request a new code. Links from the old authentication service no longer work here.</p>
+    <Link className="button button-primary button-full" to="/verify-email">Verify email</Link>
+    <p className="auth-switch"><Link to="/login">Go to login</Link></p>
   </AuthShell>;
 }
 
 export function ForgotPasswordPage() {
   const { sendPasswordReset } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -170,17 +160,17 @@ export function ForgotPasswordPage() {
     event.preventDefault(); setError(""); setMessage(""); setBusy(true);
     try {
       await sendPasswordReset(email.trim());
-      setMessage("If an account exists for this email, a password reset link has been sent.");
+      navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the reset email.");
     } finally { setBusy(false); }
   }
-  return <AuthShell title="Reset your password" subtitle="We'll send you a secure link to choose a new password.">
+  return <AuthShell title="Reset your password" subtitle="Request a code to choose a new password.">
     <form className="form-stack" onSubmit={submit}>
       <label className="field-label">Email address <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" /></label>
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
-      <button className="button button-primary button-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+      <button className="button button-primary button-full" disabled={busy}>{busy ? "Sending…" : "Send reset code"}</button>
     </form>
     <p className="auth-switch"><Link to="/login"><ArrowLeft size={14} /> Back to login</Link></p>
   </AuthShell>;
@@ -189,6 +179,9 @@ export function ForgotPasswordPage() {
 export function ResetPasswordPage() {
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState(params.get("email") ?? "");
+  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -200,19 +193,22 @@ export function ResetPasswordPage() {
     if (password !== confirm) return setError("Passwords do not match.");
     setBusy(true);
     try {
-      await updatePassword(password);
+      await updatePassword(email.trim(), otp.trim(), password);
       setMessage("Password updated successfully.");
       window.setTimeout(() => navigate("/login"), 1200);
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update password."); }
     finally { setBusy(false); }
   }
-  return <AuthShell title="Choose a new password" subtitle="Make sure it's strong and easy for you to remember.">
+  return <AuthShell title="Choose a new password" subtitle="If the account exists, check your email for a reset code.">
     <form className="form-stack" onSubmit={submit}>
+      <label className="field-label">Email address <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+      <label className="field-label">Reset code <input className="field" value={otp} onChange={(e) => setOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required /></label>
       <label className="field-label">New password <input className="field" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       <label className="field-label">Confirm new password <input className="field" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required /></label>
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
       <button className="button button-primary button-full" disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+      <Link to="/forgot-password">Request a new reset code</Link>
     </form>
   </AuthShell>;
 }

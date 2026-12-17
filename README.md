@@ -1,24 +1,16 @@
-# DayForge – Smart Habit & Productivity Tracker
+# DayForge — Smart Habit & Productivity Tracker
 
-🌐 **Live Website:** [Open DayForge](https://dayforge-drab.vercel.app)
-
-💻 **GitHub Repository:** [View Source Code](https://github.com/Muklish077/DayForge)
-
----
-
-DayForge is a smart habit and productivity tracking platform designed to help users organize their daily activities, build consistent habits, and track their progress.
-
-
+DayForge is a responsive habit and productivity tracker for students and individuals who want to build routines, reflect on their days, and understand their progress.
 
 ## Architecture
 
 - **React + TypeScript + Vite** for the application.
-- **Supabase Auth** for registration, email verification, login, password reset, and sessions.
+- **Neon Managed Better Auth** for registration, email verification codes, login, password reset codes, and sessions.
 - **IndexedDB** for habits, completion logs, reflections, and local profile data.
 - **LocalStorage** for small interface preferences such as theme.
 - **Recharts** for productivity charts.
 
-**Privacy model:** Supabase is used for authentication only. Habit data, reflections, and productivity records stay in the current browser profile on the current device. There is no automatic cloud backup or cross-device synchronization.
+**Privacy model:** Neon is used for authentication only. Habit data, reflections, and productivity records stay in the current browser profile on the current device. There is no automatic cloud backup or cross-device synchronization.
 
 ## Features
 
@@ -32,9 +24,9 @@ DayForge is a smart habit and productivity tracking platform designed to help us
 
 ## Requirements
 
-- Node.js 20 or later recommended.
+- Node.js 20.19+ or a supported newer LTS recommended.
 - npm.
-- A Supabase project.
+- A Neon project with Managed Better Auth enabled.
 
 ## Installation
 
@@ -43,11 +35,10 @@ npm install
 cp .env.example .env
 ```
 
-Open `.env` and add your Supabase project URL and publishable/anon key:
+Open `.env` and paste your Neon Auth Base URL (not the PostgreSQL connection string):
 
 ```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+VITE_NEON_AUTH_URL=https://YOUR_AUTH_HOST.neonauth.REGION.aws.neon.tech/neondb/auth
 ```
 
 Then start the app:
@@ -56,25 +47,24 @@ Then start the app:
 npm run dev
 ```
 
-## Supabase setup
+## Neon setup
 
-1. Create a project in Supabase.
-2. Open **Project Settings → API** and copy the Project URL and publishable/anon key into `.env`.
-3. Open **Authentication → Providers → Email** and make sure Email is enabled.
-4. Enable email confirmations.
-5. Open **Authentication → URL Configuration**.
-6. Set the Site URL to your local development URL while testing (for example `http://localhost:5173`).
-7. Add these Redirect URLs:
-   - `http://localhost:5173/auth/callback`
-   - `http://localhost:5173/reset-password`
-8. For production, add your deployed Vercel domain and its matching callback/reset URLs.
-9. Configure an email provider in Supabase if required for reliable delivery.
+1. Create a Neon project in https://console.neon.tech/.
+2. Enable Better Auth on the branch you intend to use.
+3. Copy the Auth Base URL from Settings → Better Auth → Project Info to your local `.env`.
+4. Enable email/password sign-up and sign-in. Enable Verify at Sign-up and select verification code (OTP) as the method. Ensure email verification and password reset codes are enabled.
+5. In the trusted domains configuration, add the exact production Vercel origin and allow localhost for development (e.g. http://localhost:5173).
+6. Configure a dedicated SMTP provider for reliable production email delivery. Shared SMTP is intended for development and may have delivery restrictions.
+7. Optionally enable revoking existing sessions on password reset.
+8. Register a fresh test account, verify the OTP, log in, reload, log out, and test password reset. Then test habit creation and persistence.
 
-Supabase email templates and rate limits are controlled in your Supabase project. Never put the service-role key in this frontend project.
+Do not expose a Neon database connection string, database password, or management API key in a Vite frontend.
+
+**Migration warning:** Existing Supabase password accounts and user IDs do not transfer automatically. Restore the old Supabase app and export important data from Settings before switching. The old backup's account ID will not match a new Neon ID; migrating an old backup needs a separate, explicit owner-authorized migration. Do not clear site/browser storage. This code intentionally keeps existing account-bound backup checks intact.
 
 ## Local data behavior
 
-IndexedDB records are scoped by the authenticated Supabase user UUID. Switching accounts in the same browser does not display another account's records. Logging out preserves local records. Users can export JSON backups from Settings and import them while logged in to the same account.
+IndexedDB records are scoped by the authenticated Neon user ID. Switching accounts in the same browser does not display another account's records. Logging out preserves local records. Users can export JSON backups from Settings and import them while logged in to the same account.
 
 Important limitations:
 - Data does not sync to another device or browser profile.
@@ -95,8 +85,8 @@ npm run preview
 1. Push this project to a GitHub repository.
 2. Import the repository into Vercel.
 3. Set the build command to `npm run build` and output directory to `dist`.
-4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Environment Variables.
-5. Add your Vercel domain and the callback/reset URLs in Supabase Authentication URL Configuration.
+4. Add `VITE_NEON_AUTH_URL` in Vercel Environment Variables, with the Auth Base URL. Remove the old Supabase environment variables after backup and cutover.
+5. Add your exact Vercel origin in Neon trusted domains.
 6. Redeploy after changing environment variables.
 
 ## Project structure
@@ -106,7 +96,7 @@ src/
   components/   Shared layout, route guard, reusable components
   context/      Authentication context
   pages/        Public and authenticated pages
-  services/     Supabase and IndexedDB services
+  services/     Neon Auth and IndexedDB services
   types/        Shared TypeScript types
   utils/        Date, calculation, and backup helpers
 ```
@@ -114,7 +104,7 @@ src/
 ## Known implementation notes
 
 - Email verification confirms access to an email inbox; it does not verify real-world identity.
-- Optional CAPTCHA such as Cloudflare Turnstile is not enabled by default; configure it in Supabase or an appropriate server-side flow if needed.
+- Optional CAPTCHA such as Cloudflare Turnstile is not enabled by default; configure an appropriate server-side flow if needed.
 - Streaks currently count consecutive calendar days with at least one completed habit. This rule is shown in Analytics.
 - Weekly habits are treated as a once-per-week goal in the dashboard. Weekly summary counts their completion during the current Monday–Sunday week.
 

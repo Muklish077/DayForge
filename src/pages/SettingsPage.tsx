@@ -90,7 +90,7 @@ export default function SettingsPage() {
       </section>
       <section className="panel settings-panel full-span danger-panel">
         <div className="panel-heading"><div><h2>Delete local DayForge data</h2><p>Remove this account's application records from this device.</p></div><div className="settings-icon danger-icon"><Trash2 size={19} /></div></div>
-        <div className="danger-row"><p>This deletes local habits, completion logs, reflections, and the local display name. It does not delete your Supabase authentication account.</p><button className="button button-danger button-small" onClick={() => void deleteData()}><Trash2 size={15} /> Delete local data</button></div>
+        <div className="danger-row"><p>This deletes local habits, completion logs, reflections, and the local display name. It does not delete your Neon authentication account.</p><button className="button button-danger button-small" onClick={() => void deleteData()}><Trash2 size={15} /> Delete local data</button></div>
       </section>
     </div>
     {message && <div className="alert alert-success settings-message">{message}</div>}

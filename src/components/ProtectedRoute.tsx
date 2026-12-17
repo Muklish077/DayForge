@@ -6,7 +6,7 @@ export default function ProtectedRoute() {
 
   if (loading) return <div className="screen-center"><div className="spinner" /><p>Restoring your session…</p></div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (!user.email_confirmed_at && !user.confirmed_at) {
+  if (!user.emailVerified) {
     return <Navigate to={`/verify-email?email=${encodeURIComponent(user.email ?? "")}`} replace />;
   }
   return <Outlet />;
